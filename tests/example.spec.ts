@@ -1,40 +1,55 @@
 import { test, expect } from '@playwright/test';
 import { SauceDemoPOM } from '../pages/SauceDemoPOM';
 
-test("user can log in with valid credentials", async ({page}) => {
-  const loginPage = new SauceDemoPOM(page);
+let loginPage: SauceDemoPOM;
+
+test.beforeEach(async ({page})=> {
+  loginPage = new SauceDemoPOM(page)
   await loginPage.goto()
+})
+
+test("user can log in with valid credentials", async ({page}) => {
   await loginPage.login('standard_user', 'secret_sauce');
   await expect(page).toHaveURL("https://www.saucedemo.com/inventory.html")
 })
 
 test("User cannot log in with invalid credentials", async ({page}) => {
-  const loginPage = new SauceDemoPOM(page)
-  await loginPage.goto()
   await loginPage.login('invalid_user','secret_sauce')
   await expect(page.getByText("Epic sadface: Username and password do not match any user in this service")).toBeVisible();
   await expect(page).toHaveURL("https://www.saucedemo.com/");
 })
 
 test("User can log out successfully", async ({page}) => {
-  const loginPage = new SauceDemoPOM(page);
-  await loginPage.goto()
   await loginPage.login('standard_user','secret_sauce')
   await loginPage.logout()
   await expect(page).toHaveURL("https://www.saucedemo.com/");
 })
 
 test("User can add items to the cart", async ({page}) => {
-  const loginPage = new SauceDemoPOM(page)
-  await loginPage.goto()
   await loginPage.login('standard_user','secret_sauce')
   await page.getByRole("button", {name: "Add to Cart"}).first().click();
   await expect(page.getByRole("button", {name: "Cart, 1 items"})).toHaveCount(1);
 })
 
+test("User  cannot log in with no fields filled", async ({page})=> {
+  await loginPage.login('','')
+  await expect(page.getByText("Epic sadface: Username is required")).toBeVisible()
+  await expect(page).toHaveURL("https://www.saucedemo.com/")
+})
+
+test("User cannot log in without username filled", async ({page}) =>{
+  await loginPage.login('','secret_sauce')
+  await expect(page.getByText("Epic sadface: Username is required")).toBeVisible()
+  await expect(page).toHaveURL("https://www.saucedemo.com/")
+})
+
+test("User cannot log in without password filled", async ({page}) =>{
+  await loginPage.login('standard_user','')
+  await expect(page.getByText("Password is required")).toBeVisible()
+  await expect(page).toHaveURL("https://www.saucedemo.com/")
+})
+
 test("User can order an item successfully", async ({page}) => {
-  const loginPage = new SauceDemoPOM(page);
-  await loginPage.goto()
   await loginPage.login('standard_user','secret_sauce')
   await page.getByRole("button", {name: "Add to Cart"}).first().click();
 
